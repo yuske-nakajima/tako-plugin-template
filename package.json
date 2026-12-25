@@ -1,6 +1,6 @@
 {
   "name": "@yuske-nakajima/tako-example",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "An example plugin for tako: one tool, one view in the conversation, and one page in the pane.",
   "type": "module",
   "license": "MIT",
