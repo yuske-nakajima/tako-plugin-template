@@ -1,0 +1,8 @@
+savePrefix: ""
+# 公開から 7 日（分で指定）経った版だけを解決とインストールに使う。ロックファイルの版も検査される
+minimumReleaseAge: 10080
+# 範囲内に 7 日経った版がないとき、新しい版に逃がさずに失敗させる
+minimumReleaseAgeStrict: true
+# tako の約束事に合わせて一緒に上げる、tako の作者のパッケージ
+minimumReleaseAgeExclude:
+  - "@yuske-nakajima/tako-plugin-kit"

@@ -1,0 +1,32 @@
+{
+  "contract": 1,
+  "access": "read",
+  "server": {
+    "command": "npx",
+    "args": [
+      "-y",
+      "@yuske-nakajima/tako-example@0.1.0",
+      "server"
+    ]
+  },
+  "views": [
+    {
+      "path": "/pane",
+      "title": "Example"
+    }
+  ],
+  "navigate": {
+    "method": "example.navigate",
+    "styles": [
+      "pulse"
+    ]
+  },
+  "highlight": {
+    "method": "example.highlight",
+    "styles": [
+      "pulse",
+      "trace",
+      "zoom"
+    ]
+  }
+}

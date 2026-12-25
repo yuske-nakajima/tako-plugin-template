@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "tako-example": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@yuske-nakajima/tako-example@0.1.0",
+        "mcp"
+      ]
+    }
+  }
+}

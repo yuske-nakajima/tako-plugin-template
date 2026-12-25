@@ -1,0 +1,65 @@
+{
+  "name": "@yuske-nakajima/tako-example",
+  "version": "0.1.0",
+  "description": "An example plugin for tako: one tool, one view in the conversation, and one page in the pane.",
+  "type": "module",
+  "license": "MIT",
+  "author": "yuske-nakajima",
+  "homepage": "https://github.com/yuske-nakajima/tako-plugin-template#readme",
+  "bugs": {
+    "url": "https://github.com/yuske-nakajima/tako-plugin-template/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yuske-nakajima/tako-plugin-template.git"
+  },
+  "keywords": [
+    "tako",
+    "plugin",
+    "mcp"
+  ],
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "bin": {
+    "tako-example": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.ja.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "node scripts/clean-dist.mjs && tsc -p tsconfig.build.json && vite build --mode pane && vite build --mode message",
+    "check": "biome check .",
+    "check:plugin": "pnpm run build && tako-plugin-check .",
+    "check:public": "node scripts/public-check/cli.mjs file",
+    "dev:plugin": "pnpm run build && node scripts/dev-plugin.mjs",
+    "format": "biome check --write .",
+    "init:plugin": "node scripts/init/cli.mjs",
+    "prepare": "git config --local core.hooksPath .githooks",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/web",
+    "verify:package": "pnpm run build && node scripts/verify-package.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "@yuske-nakajima/tako-plugin-kit": "0.6.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/core": "2.6.0",
+    "@modelcontextprotocol/ext-apps": "2.2.0",
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vite-plugin-singlefile": "2.3.4",
+    "vitest": "5.1.2"
+  }
+}

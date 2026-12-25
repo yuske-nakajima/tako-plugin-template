@@ -1,0 +1,160 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to resume (for example v1.2.3)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+  # 既定では、待っている run が次の run に取り消され、マージ済みのリリースが残る
+  queue: max
+
+jobs:
+  prepare:
+    # テンプレートのリポジトリからは公開しない
+    if: github.ref == 'refs/heads/main' && !github.event.repository.is_template
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      tag: ${{ steps.target.outputs.tag }}
+      sha: ${{ steps.target.outputs.sha }}
+    steps:
+      - name: Checkout release workflow tools
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Maintain release PR and draft releases
+        if: github.event_name == 'push'
+        id: release
+        uses: googleapis/release-please-action@v5
+        with:
+          target-branch: main
+
+      # release-please が途中で失敗すると出力は空になるため、push のコミットの下書きも探す
+      - name: Resolve release commit
+        if: ${{ !cancelled() }}
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || steps.release.outputs.tag_name }}
+          RELEASE_SHA: ${{ github.event_name == 'push' && (steps.release.outputs.sha || github.sha) || '' }}
+        run: node scripts/release/resolve.mjs
+
+  # 依存のコードを動かすジョブには、公開の権限を渡さない
+  verify:
+    needs: prepare
+    if: ${{ !cancelled() && needs.prepare.outputs.sha != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout immutable release commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+
+      - name: Set up development tools
+        uses: jdx/mise-action@v5
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check
+        run: pnpm run check
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Test
+        run: pnpm run test
+
+      - name: Build and verify package
+        run: RELEASE_DIRECTORY="$RUNNER_TEMP/release-tarball" pnpm run verify:package
+
+      - name: Keep verified package
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-tarball
+          path: ${{ runner.temp }}/release-tarball
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    needs:
+      - prepare
+      - verify
+    if: ${{ !cancelled() && needs.verify.result == 'success' }}
+    runs-on: ubuntu-latest
+    # npm への反映を 15 分まで待つ
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+    steps:
+      - name: Checkout release workflow tools
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # ほかのジョブが書けるキャッシュから復元した node と npm に、公開の権限を渡さない
+      - name: Set up release workflow tools
+        uses: jdx/mise-action@v5
+        with:
+          cache: false
+
+      # 公開用スクリプトは起動したコミットから、配布物はタグのコミットから取る
+      - name: Stage release workflow tools outside the package
+        run: |
+          mkdir "$RUNNER_TEMP/release-tools"
+          cp -R scripts/release scripts/public-check "$RUNNER_TEMP/release-tools/"
+          {
+            echo "RELEASE_TOOLS=$RUNNER_TEMP/release-tools/release"
+            echo "RELEASE_NODE=$(node --print process.execPath)"
+            echo "RELEASE_DIRECTORY=$RUNNER_TEMP/release-tarball"
+          } >> "$GITHUB_ENV"
+
+      - name: Checkout immutable release commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up development tools
+        uses: jdx/mise-action@v5
+        with:
+          cache: false
+
+      - name: Download verified package
+        uses: actions/download-artifact@v8
+        with:
+          name: release-tarball
+          path: ${{ runner.temp }}/release-tarball
+
+      - name: Validate release provenance and approved notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: '"$RELEASE_NODE" "$RELEASE_TOOLS/validate.mjs"'
+
+      - name: Publish verified package and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: '"$RELEASE_NODE" "$RELEASE_TOOLS/publish.mjs"'

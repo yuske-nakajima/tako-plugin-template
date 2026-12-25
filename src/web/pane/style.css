@@ -1,0 +1,41 @@
+body {
+  margin: 0;
+  background: var(--tako-color-background);
+  color: var(--tako-color-text);
+  font-family: var(--tako-font-sans);
+  font-size: var(--tako-font-size-md);
+  line-height: var(--tako-line-height-normal);
+}
+
+main {
+  display: grid;
+  gap: var(--tako-space-lg);
+  padding: var(--tako-space-lg);
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: var(--tako-font-size-xl);
+}
+
+h2 {
+  font-size: var(--tako-font-size-md);
+}
+
+section {
+  padding: var(--tako-space-lg);
+  border: 1px solid var(--tako-color-border);
+  border-radius: var(--tako-radius-md);
+  background: var(--tako-color-surface);
+}
+
+output,
+code {
+  font-family: var(--tako-font-mono);
+  overflow-wrap: anywhere;
+}
