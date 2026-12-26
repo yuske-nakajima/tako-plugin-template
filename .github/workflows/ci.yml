@@ -11,8 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  # main の保護が、この名前の成功を必須にしている
-  ci:
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -48,3 +47,24 @@ jobs:
       # ビルドを含む
       - name: Build and verify package
         run: pnpm run verify:package
+
+  # 宣言を調べ、サーバーを起動から終了まで動かす
+  plugin-check:
+    uses: yuske-nakajima/shared-workflows/.github/workflows/tako-plugin-check.yml@v1
+    with:
+      build-command: pnpm run build
+
+  # main の保護が、この名前の成功を必須にしている。
+  # スキップは成功と同じ扱いになるので、前のジョブが失敗しても必ず動かして結果を調べる
+  ci:
+    if: always()
+    needs: [test, plugin-check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require all jobs to succeed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          test "$RESULTS" = "success success"
